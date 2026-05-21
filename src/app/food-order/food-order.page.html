@@ -1,0 +1,236 @@
+<ion-header class="ion-no-border">
+  <ion-toolbar class="custom-toolbar">
+    <ion-title>
+      <ion-icon name="restaurant-outline" class="title-icon"></ion-icon>
+      Pedido de Comida
+    </ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="ion-padding food-order-content">
+  
+  <div class="content-wrapper">
+    
+    <ion-card class="order-card" *ngIf="!orderConfirmed">
+      <ion-card-header>
+        <div class="card-header-content">
+          <div class="icon-container">
+            <ion-icon name="cart-outline" class="header-icon"></ion-icon>
+          </div>
+          <div class="header-text">
+            <ion-card-title>Nuevo Pedido</ion-card-title>
+            <p class="subtitle">Complete los datos para procesar su orden</p>
+          </div>
+        </div>
+      </ion-card-header>
+
+      <ion-card-content>
+        <form [formGroup]="orderForm" (ngSubmit)="onSubmit()" class="order-form">
+          
+          <!-- Nombre del Cliente -->
+          <div class="form-field" [class.has-error]="hasError('customerName')">
+            <ion-label class="field-label">
+              <ion-icon name="person-outline" class="field-icon"></ion-icon>
+              Nombre del Cliente
+              <span class="required">*</span>
+            </ion-label>
+            
+            <ion-item class="custom-item" lines="none" [class.error-item]="hasError('customerName')">
+              <ion-input
+                formControlName="customerName"
+                type="text"
+                placeholder="Ingrese su nombre completo"
+                class="custom-input"
+                [class.input-error]="hasError('customerName')">
+              </ion-input>
+            </ion-item>
+            
+            <div class="error-container" *ngIf="hasError('customerName')">
+              <ion-icon name="alert-circle-outline" class="error-icon"></ion-icon>
+              <ion-text class="error-text">{{ getErrorMessage('customerName') }}</ion-text>
+            </div>
+            
+            <div class="hint-text" *ngIf="!hasError('customerName') && customerName?.value">
+              <ion-icon name="checkmark-circle-outline" class="success-icon"></ion-icon>
+              <span>Campo válido</span>
+            </div>
+          </div>
+
+          <!-- Dirección -->
+          <div class="form-field" [class.has-error]="hasError('address')">
+            <ion-label class="field-label">
+              <ion-icon name="location-outline" class="field-icon"></ion-icon>
+              Dirección de Entrega
+              <span class="required">*</span>
+            </ion-label>
+            
+            <ion-item class="custom-item" lines="none" [class.error-item]="hasError('address')">
+              <ion-input
+                formControlName="address"
+                type="text"
+                placeholder="Ingrese su dirección completa (mín. 10 caracteres)"
+                class="custom-input"
+                [class.input-error]="hasError('address')">
+              </ion-input>
+            </ion-item>
+            
+            <div class="char-counter" *ngIf="address?.value">
+              <span [class.valid]="address?.value?.length >= 10" [class.invalid]="address?.value?.length < 10">
+                {{ address?.value?.length || 0 }}/200 caracteres
+              </span>
+            </div>
+            
+            <div class="error-container" *ngIf="hasError('address')">
+              <ion-icon name="alert-circle-outline" class="error-icon"></ion-icon>
+              <ion-text class="error-text">{{ getErrorMessage('address') }}</ion-text>
+            </div>
+          </div>
+
+          <!-- Cantidad -->
+          <div class="form-field" [class.has-error]="hasError('quantity')">
+            <ion-label class="field-label">
+              <ion-icon name="cart-outline" class="field-icon"></ion-icon>
+              Cantidad de Productos
+              <span class="required">*</span>
+            </ion-label>
+            
+            <ion-item class="custom-item" lines="none" [class.error-item]="hasError('quantity')">
+              <ion-input
+                formControlName="quantity"
+                type="number"
+                placeholder="Ingrese cantidad (mín. 1)"
+                class="custom-input"
+                [class.input-error]="hasError('quantity')"
+                min="1"
+                max="10">
+              </ion-input>
+            </ion-item>
+            
+            <div class="price-estimate" *ngIf="quantity?.value > 0 && !hasError('quantity')">
+              <span class="estimate-label">Total estimado:</span>
+              <span class="estimate-value">${{ getEstimatedTotal() | number:'1.2-2' }}</span>
+            </div>
+            
+            <div class="error-container" *ngIf="hasError('quantity')">
+              <ion-icon name="alert-circle-outline" class="error-icon"></ion-icon>
+              <ion-text class="error-text">{{ getErrorMessage('quantity') }}</ion-text>
+            </div>
+          </div>
+
+          <!-- Método de Pago -->
+          <div class="form-field" [class.has-error]="hasError('paymentMethod')">
+            <ion-label class="field-label">
+              <ion-icon name="card-outline" class="field-icon"></ion-icon>
+              Método de Pago
+              <span class="required">*</span>
+            </ion-label>
+            
+            <ion-item class="custom-item select-item" lines="none" [class.error-item]="hasError('paymentMethod')">
+              <ion-select
+                formControlName="paymentMethod"
+                interface="popover"
+                placeholder="Seleccione método de pago"
+                class="custom-select"
+                [class.input-error]="hasError('paymentMethod')">
+                <ion-select-option *ngFor="let method of paymentMethods" [value]="method.value">
+                  {{ method.label }}
+                </ion-select-option>
+              </ion-select>
+            </ion-item>
+            
+            <div class="error-container" *ngIf="hasError('paymentMethod')">
+              <ion-icon name="alert-circle-outline" class="error-icon"></ion-icon>
+              <ion-text class="error-text">{{ getErrorMessage('paymentMethod') }}</ion-text>
+            </div>
+          </div>
+
+          <!-- Resumen -->
+          <div class="order-summary" *ngIf="orderForm.valid">
+            <div class="summary-header">
+              <ion-icon name="restaurant-outline"></ion-icon>
+              <span>Resumen del Pedido</span>
+            </div>
+            <div class="summary-content">
+              <div class="summary-row">
+                <span>Productos:</span>
+                <strong>{{ quantity?.value }} unidades</strong>
+              </div>
+              <div class="summary-row total">
+                <span>Total a Pagar:</span>
+                <strong>${{ getEstimatedTotal() | number:'1.2-2' }}</strong>
+              </div>
+            </div>
+          </div>
+
+          <!-- Botones -->
+          <div class="button-container">
+            <ion-button
+              type="submit"
+              expand="block"
+              class="confirm-button"
+              [disabled]="orderForm.invalid"
+              [class.disabled-button]="orderForm.invalid">
+              <ion-icon name="checkmark-circle-outline" slot="start"></ion-icon>
+              {{ orderForm.invalid ? 'Complete todos los campos' : 'Confirmar Pedido' }}
+            </ion-button>
+            
+            <ion-button
+              type="button"
+              expand="block"
+              fill="clear"
+              class="reset-button"
+              (click)="resetForm()">
+              Limpiar Formulario
+            </ion-button>
+          </div>
+
+          <div class="form-status" *ngIf="isSubmitted && orderForm.invalid">
+            <ion-icon name="alert-circle-outline" class="status-icon error"></ion-icon>
+            <span>Por favor corrija los errores marcados en rojo</span>
+          </div>
+        </form>
+      </ion-card-content>
+    </ion-card>
+
+    <!-- Confirmación -->
+    <ion-card class="confirmation-card" *ngIf="orderConfirmed">
+      <div class="confirmation-animation">
+        <div class="success-circle">
+          <ion-icon name="checkmark-circle-outline" class="success-check"></ion-icon>
+        </div>
+      </div>
+      
+      <ion-card-header>
+        <ion-card-title class="confirmation-title">¡Pedido Confirmado!</ion-card-title>
+      </ion-card-header>
+      
+      <ion-card-content>
+        <div class="confirmation-details">
+          <div class="detail-row">
+            <span class="detail-label">Cliente:</span>
+            <span class="detail-value">{{ confirmedOrder?.customerName }}</span>
+          </div>
+          <div class="detail-row">
+            <span class="detail-label">Dirección:</span>
+            <span class="detail-value">{{ confirmedOrder?.address }}</span>
+          </div>
+          <div class="detail-row">
+            <span class="detail-label">Cantidad:</span>
+            <span class="detail-value">{{ confirmedOrder?.quantity }} productos</span>
+          </div>
+          <div class="detail-row">
+            <span class="detail-label">Pago:</span>
+            <span class="detail-value">{{ getPaymentLabel(confirmedOrder?.paymentMethod || '') }}</span>
+          </div>
+          <div class="detail-row highlight">
+            <span class="detail-label">Total:</span>
+            <span class="detail-value total-price">${{ getEstimatedTotal() | number:'1.2-2' }}</span>
+          </div>
+        </div>
+        <p class="confirmation-message">Su pedido ha sido registrado exitosamente. Redirigiendo...</p>
+      </ion-card-content>
+    </ion-card>
+    
+  </div>
+
+</ion-content>
